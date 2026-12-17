@@ -1,0 +1,43 @@
+name: Build ClassIsland plugin
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ShanghaiWordTicker-source.zip'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Set up PowerShell
+        uses: microsoft/setup-powershell@v2
+
+      - name: Extract source
+        run: unzip -o ShanghaiWordTicker-source.zip
+
+      - name: Build CIPX package
+        shell: pwsh
+        run: ./ShanghaiWordTicker/build.ps1
+
+      - name: Upload CIPX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShanghaiWordTicker-cipx
+          path: ShanghaiWordTicker/cipx/*.cipx
+          if-no-files-found: error
+          retention-days: 14
