@@ -27,19 +27,6 @@ jobs:
       - name: Extract source
         run: unzip -o ShanghaiWordTicker-source.zip
 
-      - name: Patch Avalonia binding calls
-        shell: pwsh
-        run: |
-          $files = @(
-            "./ShanghaiWordTicker/WordTickerComponent.cs",
-            "./ShanghaiWordTicker/Views/WordTickerSettingsControl.cs"
-          )
-          foreach ($file in $files) {
-            $source = Get-Content $file -Raw
-            $source = $source.Replace(".SetBinding(", ".Bind(")
-            Set-Content -Path $file -Value $source -Encoding utf8
-          }
-
       - name: Prepare vocabulary
         shell: pwsh
         run: ./ShanghaiWordTicker/PrepareWordData.ps1
@@ -47,10 +34,30 @@ jobs:
       - name: Build CIPX package
         run: dotnet build ./ShanghaiWordTicker/ShanghaiWordTicker.csproj -c Release
 
+      - name: Validate CIPX package
+        shell: pwsh
+        run: |
+          $package = Get-Item './ShanghaiWordTicker/cipx/ShanghaiWordTicker.cipx'
+          if (-not $package) { throw 'CIPX package was not generated.' }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
+          try {
+            $required = @('ShanghaiWordTicker.dll', 'manifest.yml', 'Data/words.json')
+            foreach ($name in $required) {
+              if (-not $archive.GetEntry($name)) { throw "Missing package entry: $name" }
+            }
+            $entry = $archive.GetEntry('Data/words.json')
+            $reader = [System.IO.StreamReader]::new($entry.Open())
+            try { $words = @($reader.ReadToEnd() | ConvertFrom-Json) } finally { $reader.Dispose() }
+            if ($words.Count -lt 6000) { throw "Unexpected vocabulary count: $($words.Count)" }
+            Write-Host "Validated $($words.Count) vocabulary entries in $($package.Name)."
+          }
+          finally { $archive.Dispose() }
+
       - name: Upload CIPX artifact
         uses: actions/upload-artifact@v4
         with:
           name: ShanghaiWordTicker-cipx
           path: ShanghaiWordTicker/cipx/*.cipx
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
