@@ -27,9 +27,12 @@ jobs:
       - name: Extract source
         run: unzip -o ShanghaiWordTicker-source.zip
 
-      - name: Build CIPX package
+      - name: Prepare vocabulary
         shell: pwsh
-        run: ./ShanghaiWordTicker/build.ps1
+        run: ./ShanghaiWordTicker/PrepareWordData.ps1
+
+      - name: Build CIPX package
+        run: dotnet build ./ShanghaiWordTicker/ShanghaiWordTicker.csproj -c Release
 
       - name: Upload CIPX artifact
         uses: actions/upload-artifact@v4
