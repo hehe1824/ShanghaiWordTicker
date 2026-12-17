@@ -40,7 +40,7 @@ jobs:
 
           $dataScript = './ShanghaiWordTicker/PrepareWordData.ps1'
           $source = Get-Content $dataScript -Raw
-          $source = $source.Replace('|art|aux)', '|art|aux|det)')
+          $source = $source.Replace('|art|aux)', '|art|aux|det|phr)')
           $replacement = '$items = @($items)' + [Environment]::NewLine +
             'if ($items.Count -lt 6000) {' + [Environment]::NewLine +
             '    throw "词库条目异常：预期至少 6000 条核心词汇，实际得到 $($items.Count) 条。"' + [Environment]::NewLine +
