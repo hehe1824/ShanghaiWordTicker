@@ -27,6 +27,37 @@ jobs:
       - name: Extract source
         run: unzip -o ShanghaiWordTicker-source.zip
 
+      # Keep the repository's original ZIP buildable while the downloadable source
+      # archive is updated separately with these fixes applied permanently.
+      - name: Apply source fixes
+        shell: pwsh
+        run: |
+          $component = './ShanghaiWordTicker/WordTickerComponent.cs'
+          $settings = './ShanghaiWordTicker/Views/WordTickerSettingsControl.cs'
+          foreach ($file in @($component, $settings)) {
+            $source = Get-Content $file -Raw
+            $source = $source.Replace('.SetBinding(', '.Bind(')
+            Set-Content -Path $file -Value $source -Encoding utf8
+          }
+
+          $dataScript = './ShanghaiWordTicker/PrepareWordData.ps1'
+          $source = Get-Content $dataScript -Raw
+          $source = $source.Replace('|art|aux)', '|art|aux|det)')
+          $source = $source.Replace('$items | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $outputPath', @'
+          $items = @($items)
+          if ($items.Count -lt 6000) {
+              throw "词库条目异常：预期至少 6000 条核心词汇，实际得到 $($items.Count) 条。"
+          }
+          $items | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $outputPath
+          '@)
+          Set-Content -Path $dataScript -Value $source -Encoding utf8
+
+          $manifest = './ShanghaiWordTicker/manifest.yml'
+          $source = Get-Content $manifest -Raw
+          $source = $source.Replace('https://github.com/ClassIsland/ClassIsland', 'https://github.com/hehe1824/ShanghaiWordTicker')
+          $source = $source.Replace('author: ChatGPT', 'author: hehe1824')
+          Set-Content -Path $manifest -Value $source -Encoding utf8
+
       - name: Prepare vocabulary
         shell: pwsh
         run: ./ShanghaiWordTicker/PrepareWordData.ps1
