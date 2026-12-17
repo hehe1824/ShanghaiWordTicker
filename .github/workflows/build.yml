@@ -27,6 +27,19 @@ jobs:
       - name: Extract source
         run: unzip -o ShanghaiWordTicker-source.zip
 
+      - name: Patch Avalonia binding calls
+        shell: pwsh
+        run: |
+          $files = @(
+            "./ShanghaiWordTicker/WordTickerComponent.cs",
+            "./ShanghaiWordTicker/Views/WordTickerSettingsControl.cs"
+          )
+          foreach ($file in $files) {
+            $source = Get-Content $file -Raw
+            $source = $source.Replace(".SetBinding(", ".Bind(")
+            Set-Content -Path $file -Value $source -Encoding utf8
+          }
+
       - name: Prepare vocabulary
         shell: pwsh
         run: ./ShanghaiWordTicker/PrepareWordData.ps1
