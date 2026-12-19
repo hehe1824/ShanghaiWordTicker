@@ -39,14 +39,17 @@ internal static class WordData
                         .OrderBy(x => x.Word, StringComparer.OrdinalIgnoreCase)
                         .ToArray();
 
-                    if (cleaned.Length >= 1000) return cleaned;
+                    if (cleaned.Length >= 6000) return cleaned;
+                    System.Diagnostics.Trace.TraceError($"上海高中英语词库条目不足：清洗后仅 {cleaned.Length} 条，要求至少 6000 条。");
                 }
             }
         }
-        catch (JsonException) { }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Trace.TraceError($"上海高中英语词库加载失败，将使用内置备用词库：{ex}");
+        }
 
+        System.Diagnostics.Trace.TraceError("上海高中英语词库资源缺失或无效，将使用内置备用词库（仅少量词条）。");
         return new[]
         {
             new WordEntry("abandon", "v.", "放弃；抛弃；遗弃"),
