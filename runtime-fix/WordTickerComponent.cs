@@ -45,11 +45,7 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
             Children =
             {
                 _wordText,
-                new Border
-                {
-                    Child = _meaningText,
-                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
-                }
+                _meaningText
             }
         };
         Grid.SetColumn(_meaningText, 1);
