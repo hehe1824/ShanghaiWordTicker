@@ -8,7 +8,7 @@ using ClassIsland.Core.Attributes;
 
 namespace ShanghaiWordTicker;
 
-[ComponentInfo("D39A6E3C-5E31-4D3B-9B7C-7B2C2C0E61A1", "上海高中英语词汇", "按设定间隔轮换显示英文单词和中文释义。")]
+[ComponentInfo("D39A6E3C-5E31-4D3B-9B7C-7B2C2C0E61A1", "上海高中英语词汇", "按设定间隔轮换显示大号英文单词及多行中文释义。")]
 public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
 {
     private readonly DispatcherTimer _timer;
@@ -21,25 +21,39 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
     {
         _wordText = new TextBlock
         {
-            FontSize = 28,
+            FontSize = 34,
             FontWeight = FontWeight.Bold,
-            TextWrapping = TextWrapping.Wrap,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch
+            TextWrapping = TextWrapping.NoWrap,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 18, 0)
         };
         _meaningText = new TextBlock
         {
             FontSize = 17,
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 5, 0, 0)
+            TextAlignment = TextAlignment.Left,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left
         };
 
-        // Update Text directly: the host may replace DataContext after construction.
-        Content = new StackPanel
+        // Keep the large headword and the multi-line meanings vertically centered as one row.
+        Content = new Grid
         {
-            Spacing = 2,
+            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-            Children = { _wordText, _meaningText }
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+            Children =
+            {
+                _wordText,
+                new Border
+                {
+                    Child = _meaningText,
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+                }
+            }
         };
+        Grid.SetColumn(_meaningText, 1);
+
         ShowCurrentWord();
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
