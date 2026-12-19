@@ -35,7 +35,7 @@ public sealed class ImageRippleSettingsPage : SettingsPageBase
         _status = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         root.Children.Add(_status);
 
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var buttons = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
         var choose = new Button { Content = "选择图片" };
         choose.Click += async (_, _) => await ChooseImageAsync(store);
         var clear = new Button { Content = "恢复原生纯色效果" };
