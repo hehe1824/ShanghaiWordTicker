@@ -108,6 +108,8 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
 
         var item = WordData.Items[Math.Clamp(_index, 0, WordData.Items.Count - 1)];
         _wordText.Text = item.Word;
-        _meaningText.Text = item.Meaning;
+        _meaningText.Text = string.IsNullOrWhiteSpace(item.PartOfSpeech)
+            ? item.Meaning
+            : $"{item.PartOfSpeech} {item.Meaning}";
     }
 }
