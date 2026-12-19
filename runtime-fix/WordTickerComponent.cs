@@ -1,9 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Documents;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Attributes;
 
@@ -22,7 +21,8 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
     {
         _line = new TextBlock
         {
-            TextWrapping = TextWrapping.Wrap,
+            TextWrapping = TextWrapping.NoWrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch
         };
