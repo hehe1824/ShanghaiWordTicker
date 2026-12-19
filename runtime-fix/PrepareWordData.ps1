@@ -29,7 +29,8 @@ $added = 0
 foreach ($row in (Import-Csv -Path $ecPath -Encoding UTF8)) {
     $word = ([string]$row.word).Trim()
     if (-not $headwords.Contains($word)) { continue }
-    foreach ($line in ([string]$row.translation -split '\r?\n')) {
+    $translation = ([string]$row.translation).Replace('\n', [Environment]::NewLine).Replace('\r', '')
+    foreach ($line in ($translation -split '\r?\n')) {
         $line = $line.Trim()
         $m = [regex]::Match($line, '^(n|v|vt|vi|adj|a|adv|ad|pron|prep|conj|num|int|art|aux|det|phr)\.\s*(.+)$', 'IgnoreCase')
         if (-not $m.Success) { continue }
