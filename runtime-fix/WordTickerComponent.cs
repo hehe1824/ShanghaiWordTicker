@@ -51,7 +51,7 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
         _timer.Tick += OnTimerTick;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
-        ShowCurrentWord(false);
+        _ = ShowCurrentWord(false);
     }
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
