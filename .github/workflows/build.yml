@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'ShanghaiWordTicker-source.zip'
+      - 'runtime-fix/**'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -57,8 +58,12 @@ jobs:
                   };
                   interval.TextChanged += (_, _) =>
                   {
-                      if (int.TryParse(interval.Text, out var seconds))
-                          Settings.IntervalSeconds = Math.Clamp(seconds, 3, 3600);
+                      if (int.TryParse(interval.Text, out var seconds) && seconds >= 3 && seconds <= 3600)
+                          Settings.IntervalSeconds = seconds;
+                  };
+                  interval.LostFocus += (_, _) =>
+                  {
+                      interval.Text = Settings.IntervalSeconds.ToString();
                   };
 
                   var shuffle = new CheckBox { Content = "随机顺序轮换（默认按词库顺序）" };
@@ -128,6 +133,7 @@ jobs:
           $source = $source.Replace('version: 1.0.0.7', 'version: 1.0.0.8')
           $source = $source.Replace('version: 1.0.0.8', 'version: 1.0.0.9')
           $source = $source.Replace('version: 1.0.0.9', 'version: 1.1.0.0')
+          $source = $source.Replace('version: 1.1.0.0', 'version: 1.1.1.0')
           Set-Content -Path $manifest -Value $source -Encoding utf8
 
       - name: Prepare vocabulary
