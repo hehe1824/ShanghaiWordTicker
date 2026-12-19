@@ -33,6 +33,7 @@ jobs:
         run: |
           Copy-Item './runtime-fix/WordTickerComponent.cs' './ShanghaiWordTicker/WordTickerComponent.cs' -Force
           Copy-Item './runtime-fix/WordData.cs' './ShanghaiWordTicker/WordData.cs' -Force
+          Copy-Item './runtime-fix/PrepareWordData.ps1' './ShanghaiWordTicker/PrepareWordData.ps1' -Force
 
           $settings = './ShanghaiWordTicker/Views/WordTickerSettingsControl.cs'
           $settingsUi = @'
@@ -150,23 +151,12 @@ jobs:
           }
           Set-Content -Path $project -Value $source -Encoding utf8
 
-          $dataScript = './ShanghaiWordTicker/PrepareWordData.ps1'
-          $source = Get-Content $dataScript -Raw
-          $source = $source.Replace('|art|aux)', '|art|aux|det|phr)')
-          $replacement = '$items = @($items)' + [Environment]::NewLine +
-            'if ($items.Count -lt 6000) {' + [Environment]::NewLine +
-            '    throw "词库条目异常：预期至少 6000 条核心词汇，实际得到 $($items.Count) 条。"' + [Environment]::NewLine +
-            '}' + [Environment]::NewLine +
-            '$items | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $outputPath'
-          $source = $source.Replace('$items | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $outputPath', $replacement)
-          Set-Content -Path $dataScript -Value $source -Encoding utf8
-
           $manifest = './ShanghaiWordTicker/manifest.yml'
           $source = Get-Content $manifest -Raw
           $source = $source.Replace('https://github.com/ClassIsland/ClassIsland', 'https://github.com/hehe1824/ShanghaiWordTicker')
           $source = $source.Replace('author: ChatGPT', 'author: hehe1824')
           if ($source -notmatch '(?m)^version:.*$') { throw 'manifest.yml 缺少 version 字段。' }
-          $source = [regex]::Replace($source, '(?m)^version:.*$', 'version: 1.1.5.0', 1)
+          $source = [regex]::Replace($source, '(?m)^version:.*$', 'version: 1.1.6.0', 1)
           Set-Content -Path $manifest -Value $source -Encoding utf8
 
       - name: Prepare vocabulary
@@ -192,7 +182,11 @@ jobs:
             $reader = [System.IO.StreamReader]::new($entry.Open())
             try { $words = @($reader.ReadToEnd() | ConvertFrom-Json) } finally { $reader.Dispose() }
             if ($words.Count -lt 6000) { throw "Unexpected vocabulary count: $($words.Count)" }
-            Write-Host "Validated $($words.Count) vocabulary entries in $($package.Name)."
+            $multiPos = @($words | Group-Object { $_.Word.ToLowerInvariant() } | Where-Object { (@($_.Group | ForEach-Object { $_.PartOfSpeech } | Where-Object { $_ } | Sort-Object -Unique)).Count -ge 2 }).Count
+            if ($multiPos -lt 100) { throw "Insufficient multi-POS headwords: $multiPos" }
+            $uniqueWords = @($words | ForEach-Object { $_.Word.ToLowerInvariant() } | Sort-Object -Unique).Count
+            if ($uniqueWords -lt 6000) { throw "Unexpected unique headword count: $uniqueWords" }
+            Write-Host "Validated $($words.Count) definitions, $uniqueWords unique headwords, $multiPos multi-POS headwords in $($package.Name)."
           }
           finally { $archive.Dispose() }
 
