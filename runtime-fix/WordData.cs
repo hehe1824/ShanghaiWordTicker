@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace ShanghaiWordTicker;
 
@@ -29,10 +30,12 @@ internal static class WordData
                         .Where(x => x is not null &&
                             !string.IsNullOrWhiteSpace(x.Word) &&
                             !string.IsNullOrWhiteSpace(x.Meaning))
-                        .Select(x => new WordEntry(
-                            x.Word.Trim(),
-                            (x.PartOfSpeech ?? string.Empty).Trim(),
-                            NormalizeMeaning(x.Meaning)))
+                        .Select(x =>
+                        {
+                            var pos = NormalizePartOfSpeech(x.PartOfSpeech);
+                            var meaning = StripRepeatedPartOfSpeech(NormalizeMeaning(x.Meaning), pos);
+                            return new WordEntry(x.Word.Trim(), pos, meaning);
+                        })
                         .Where(x => x.Meaning.Length > 0)
                         .DistinctBy(x => $"{x.Word}\u001f{x.PartOfSpeech}\u001f{x.Meaning}",
                             StringComparer.OrdinalIgnoreCase)
@@ -81,18 +84,48 @@ internal static class WordData
         };
     }
 
+    private static string NormalizePartOfSpeech(string? value)
+    {
+        var pos = (value ?? string.Empty).Trim().ToLowerInvariant();
+        if (pos is "a." or "a") return "adj.";
+        if (pos is "ad." or "ad") return "adv.";
+        if (pos.Length > 0 && !pos.EndsWith('.')) pos += ".";
+        return pos;
+    }
+
     private static string NormalizeMeaning(string value) =>
         string.Join(" ", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
+    private static string StripRepeatedPartOfSpeech(string meaning, string pos)
+    {
+        if (string.IsNullOrWhiteSpace(pos)) return meaning;
+        var token = Regex.Escape(pos.TrimEnd('.'));
+        return Regex.Replace(meaning, $"^{token}\\.\\s*", string.Empty,
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Trim();
+    }
+
     private static IReadOnlyList<WordCard> BuildCards(IReadOnlyList<WordEntry> items) =>
         items.GroupBy(x => x.Word, StringComparer.OrdinalIgnoreCase)
-            .Select(group => new WordCard(
-                group.First().Word,
-                string.Join(Environment.NewLine, group
-                    .Select(x => string.IsNullOrWhiteSpace(x.PartOfSpeech)
-                        ? x.Meaning
-                        : $"{x.PartOfSpeech} {x.Meaning}")
-                    .Distinct(StringComparer.OrdinalIgnoreCase))))
+            .Select(group =>
+            {
+                var definitions = group
+                    .GroupBy(x => NormalizePartOfSpeech(x.PartOfSpeech), StringComparer.OrdinalIgnoreCase)
+                    .Select(posGroup =>
+                    {
+                        var meanings = posGroup
+                            .Select(x => StripRepeatedPartOfSpeech(x.Meaning, posGroup.Key))
+                            .Where(x => !string.IsNullOrWhiteSpace(x))
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .ToArray();
+                        if (meanings.Length == 0) return null;
+                        var text = string.Join("；", meanings);
+                        return string.IsNullOrWhiteSpace(posGroup.Key) ? text : $"{posGroup.Key} {text}";
+                    })
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .ToArray();
+
+                return new WordCard(group.First().Word, string.Join("  ", definitions!));
+            })
             .OrderBy(x => x.Word, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 }
