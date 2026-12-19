@@ -1,4 +1,6 @@
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Transitions;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
@@ -17,6 +19,7 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
     private readonly Random _random = new();
     private int _index;
     private bool _attached;
+    private CancellationTokenSource? _transitionCts;
 
     public WordTickerComponent()
     {
@@ -25,7 +28,15 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
             TextWrapping = TextWrapping.NoWrap,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            Transitions = new Transitions
+            {
+                new DoubleTransition
+                {
+                    Property = Visual.OpacityProperty,
+                    Duration = TimeSpan.FromMilliseconds(180)
+                }
+            }
         };
         Content = new Border
         {
@@ -41,7 +52,7 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
         _timer.Tick += OnTimerTick;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
-        ShowCurrentWord();
+        ShowCurrentWord(false);
     }
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
@@ -50,7 +61,7 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
         _attached = true;
         Settings.PropertyChanged += OnSettingsChanged;
         RestartTimer();
-        ShowCurrentWord();
+        ShowCurrentWord(false);
     }
 
     private void OnUnloaded(object? sender, RoutedEventArgs e)
@@ -59,6 +70,7 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
         _attached = false;
         Settings.PropertyChanged -= OnSettingsChanged;
         _timer.Stop();
+        _transitionCts?.Cancel();
     }
 
     private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -85,25 +97,43 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
             _index = candidate >= _index ? candidate + 1 : candidate;
         }
         else _index = (_index + 1) % cards.Count;
-        ShowCurrentWord();
+        _ = ShowCurrentWord(true);
     }
 
-    private void ShowCurrentWord()
+    private async Task ShowCurrentWord(bool animate)
     {
+        _transitionCts?.Cancel();
+        _transitionCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _transitionCts = cts;
+
+        if (animate)
+        {
+            _line.Opacity = 0;
+            try
+            {
+                await Task.Delay(190, cts.Token);
+            }
+            catch (OperationCanceledException) { return; }
+        }
+
+        if (cts.IsCancellationRequested) return;
         var cards = WordData.Cards;
         _line.Inlines!.Clear();
         if (cards.Count == 0)
         {
             _line.Inlines.Add(new Run("词库暂不可用") { FontSize = 20, FontWeight = FontWeight.SemiBold });
-            return;
         }
-
-        _index = Math.Clamp(_index, 0, cards.Count - 1);
-        var card = cards[_index];
-        _line.Inlines.Add(new Run(card.Word) { FontSize = 30, FontWeight = FontWeight.Bold });
-        var meaning = (card.Meaning ?? string.Empty)
-            .Replace("\r\n", "；").Replace("\n", "；").Replace("\r", "；").Trim();
-        if (meaning.Length > 0)
-            _line.Inlines.Add(new Run("  " + meaning) { FontSize = 16, FontWeight = FontWeight.Normal });
+        else
+        {
+            _index = Math.Clamp(_index, 0, cards.Count - 1);
+            var card = cards[_index];
+            _line.Inlines.Add(new Run(card.Word) { FontSize = 30, FontWeight = FontWeight.Bold });
+            var meaning = (card.Meaning ?? string.Empty)
+                .Replace("\\r\\n", "；").Replace("\\n", "；").Replace("\\r", "；").Trim();
+            if (meaning.Length > 0)
+                _line.Inlines.Add(new Run("  " + meaning) { FontSize = 14, FontWeight = FontWeight.Normal });
+        }
+        _line.Opacity = 1;
     }
 }
