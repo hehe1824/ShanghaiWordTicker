@@ -1,9 +1,11 @@
 using Avalonia;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Rendering.Composition;
+using Avalonia.VisualTree;
 using ClassIsland.Shared.Interfaces.Controls;
 
 namespace ImageRipplePlugin.Services;
@@ -15,7 +17,6 @@ namespace ImageRipplePlugin.Services;
 public sealed class ImageRippleEffect : UserControl, INotificationEffectControl
 {
     private readonly PixelPoint _centerPoint;
-    private readonly string _imagePath;
     private readonly Canvas _canvas;
     private Bitmap? _bitmap;
     private bool _completed;
@@ -25,7 +26,7 @@ public sealed class ImageRippleEffect : UserControl, INotificationEffectControl
     public ImageRippleEffect(PixelPoint centerPoint, string imagePath)
     {
         _centerPoint = centerPoint;
-        _imagePath = imagePath;
+        _bitmap = new Bitmap(imagePath); // Validate before interception; invalid images fall back to native color.
         _canvas = new Canvas { ClipToBounds = true };
         Content = _canvas;
         IsHitTestVisible = false;
@@ -35,8 +36,7 @@ public sealed class ImageRippleEffect : UserControl, INotificationEffectControl
     {
         try
         {
-            _bitmap = new Bitmap(_imagePath);
-            var (cx, cy) = PointToClient(_centerPoint);
+            var (cx, cy) = this.PointToClient(_centerPoint);
             var topLevel = TopLevel.GetTopLevel(this);
             var width = topLevel?.Width ?? 0;
             var height = topLevel?.Height ?? 0;
@@ -53,7 +53,7 @@ public sealed class ImageRippleEffect : UserControl, INotificationEffectControl
                 Width = radius * 2,
                 Height = radius * 2,
                 StrokeThickness = 200,
-                Fill = new ImageBrush(_bitmap) { Stretch = Stretch.UniformToFill },
+                Fill = new ImageBrush(_bitmap!) { Stretch = Stretch.UniformToFill },
                 RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
                 RenderTransform = new TranslateTransform(-radius, -radius)
             };
