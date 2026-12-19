@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Documents;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -8,49 +9,34 @@ using ClassIsland.Core.Attributes;
 
 namespace ShanghaiWordTicker;
 
-[ComponentInfo("D39A6E3C-5E31-4D3B-9B7C-7B2C2C0E61A1", "上海高中英语词汇", "按设定间隔轮换显示词头及其多词性、多义项释义。")]
+[ComponentInfo("D39A6E3C-5E31-4D3B-9B7C-7B2C2C0E61A1", "上海高中英语词汇", "单行显示英文词头及中文释义，按设定间隔轮换。")]
 public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
 {
     private readonly DispatcherTimer _timer;
-    private readonly TextBlock _wordText;
-    private readonly TextBlock _meaningText;
+    private readonly TextBlock _line;
     private readonly Random _random = new();
     private int _index;
     private bool _attached;
 
     public WordTickerComponent()
     {
-        _wordText = new TextBlock
+        _line = new TextBlock
         {
-            FontSize = 34,
-            FontWeight = FontWeight.Bold,
             TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch
         };
-        _meaningText = new TextBlock
-        {
-            FontSize = 16,
-            TextWrapping = TextWrapping.Wrap,
-            TextAlignment = TextAlignment.Left,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch
-        };
-
         Content = new Border
         {
-            Padding = new Thickness(8, 6),
+            Padding = new Thickness(8, 5),
             Child = new StackPanel
             {
-                Spacing = 8,
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
-                Children = { _wordText, _meaningText }
+                Children = { _line }
             }
         };
-
-        _timer = new DispatcherTimer(DispatcherPriority.Background)
-        {
-            Interval = TimeSpan.FromSeconds(30)
-        };
+        _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(30) };
         _timer.Tick += OnTimerTick;
         AttachedToVisualTree += OnAttached;
         DetachedFromVisualTree += OnDetached;
@@ -76,8 +62,7 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
 
     private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(WordTickerSettings.IntervalSeconds))
-            RestartTimer();
+        if (e.PropertyName == nameof(WordTickerSettings.IntervalSeconds)) RestartTimer();
     }
 
     private void RestartTimer()
@@ -93,33 +78,31 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
     {
         var cards = WordData.Cards;
         if (cards.Count < 2) return;
-
         if (Settings.Shuffle)
         {
             var candidate = _random.Next(cards.Count - 1);
             _index = candidate >= _index ? candidate + 1 : candidate;
         }
-        else
-        {
-            _index = (_index + 1) % cards.Count;
-        }
-
+        else _index = (_index + 1) % cards.Count;
         ShowCurrentWord();
     }
 
     private void ShowCurrentWord()
     {
         var cards = WordData.Cards;
+        _line.Inlines!.Clear();
         if (cards.Count == 0)
         {
-            _wordText.Text = "词库暂不可用";
-            _meaningText.Text = "请检查插件安装包中的 Data/words.json。";
+            _line.Inlines.Add(new Run("词库暂不可用") { FontSize = 20, FontWeight = FontWeight.SemiBold });
             return;
         }
 
         _index = Math.Clamp(_index, 0, cards.Count - 1);
         var card = cards[_index];
-        _wordText.Text = card.Word;
-        _meaningText.Text = card.Meaning;
+        _line.Inlines.Add(new Run(card.Word) { FontSize = 30, FontWeight = FontWeight.Bold });
+        var meaning = (card.Meaning ?? string.Empty)
+            .Replace("\r\n", "；").Replace("\n", "；").Replace("\r", "；").Trim();
+        if (meaning.Length > 0)
+            _line.Inlines.Add(new Run("  " + meaning) { FontSize = 16, FontWeight = FontWeight.Normal });
     }
 }
