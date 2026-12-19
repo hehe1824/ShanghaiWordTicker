@@ -130,7 +130,7 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
             var card = cards[_index];
             _line.Inlines.Add(new Run(card.Word) { FontSize = 30, FontWeight = FontWeight.Bold });
             var meaning = (card.Meaning ?? string.Empty)
-                .Replace("\\r\\n", "；").Replace("\\n", "；").Replace("\\r", "；").Trim();
+                .Replace("\r\n", "；").Replace("\n", "；").Replace("\r", "；").Trim();
             if (meaning.Length > 0)
                 _line.Inlines.Add(new Run("  " + meaning) { FontSize = 14, FontWeight = FontWeight.Normal });
         }
