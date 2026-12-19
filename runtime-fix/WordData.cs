@@ -8,6 +8,16 @@ internal static class WordData
     private static readonly IReadOnlyList<WordEntry> _items = Load();
     public static IReadOnlyList<WordEntry> Items => _items;
 
+    // One rotation card per spelling: all parts of speech and senses stay together.
+    public static IReadOnlyList<WordCard> Cards { get; } = _items
+        .GroupBy(item => item.Word.Trim(), StringComparer.OrdinalIgnoreCase)
+        .Select(group => new WordCard(
+            group.First().Word,
+            string.Join(Environment.NewLine, group
+                .Select(item => $"{item.PartOfSpeech} {item.Meaning}".Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase))))
+        .ToArray();
+
     // Curated exam-oriented vocabulary. Each entry is a single headword;
     // different parts of speech are kept on separate lines in the display.
     private static IReadOnlyList<WordEntry> Load()
@@ -391,3 +401,6 @@ internal static class WordData
         };
     }
 }
+
+
+internal sealed record WordCard(string Word, string Meaning);
