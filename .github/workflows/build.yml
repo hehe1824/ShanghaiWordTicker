@@ -125,6 +125,7 @@ jobs:
           $source = $source.Replace('version: 1.0.0.1', 'version: 1.0.0.3')
           $source = $source.Replace('version: 1.0.0.2', 'version: 1.0.0.4')
           $source = $source.Replace('version: 1.0.0.4', 'version: 1.0.0.5')
+          $source = $source.Replace('version: 1.0.0.5', 'version: 1.0.0.6')
           Set-Content -Path $manifest -Value $source -Encoding utf8
 
       - name: Prepare vocabulary
