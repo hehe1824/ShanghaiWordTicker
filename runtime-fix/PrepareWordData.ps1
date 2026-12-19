@@ -47,5 +47,5 @@ $items | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $outputPath
 Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/skywind3000/ECDICT/master/LICENSE' -OutFile $licensePath
 $readmePath = Join-Path $PSScriptRoot 'README.md'
 Add-Content -Path $readmePath -Value (([Environment]::NewLine * 2) + '## ECDICT license notice' + [Environment]::NewLine * 2 + (Get-Content -Raw -Encoding UTF8 $licensePath)) -Encoding UTF8
-Remove-Item $shPath,$ecPath,$licensePath -Force
+Remove-Item $shPath,$ecPath -Force
 Write-Host ("Generated {0} definition rows; {1} core headwords; {2} multi-POS headwords; {3} ECDICT additions." -f $items.Count,$headwords.Count,$multiPos,$added)
