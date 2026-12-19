@@ -149,9 +149,6 @@ jobs:
           if ($source -notmatch 'EmbeddedResource Include="Data/words.json"') {
             $source = $source.Replace('<None Update="Data/words.json">', '<EmbeddedResource Include="Data/words.json" />' + [Environment]::NewLine + '    <None Update="Data/words.json">')
           }
-          if ($source -notmatch 'Data/ECDICT-LICENSE.txt') {
-            $source = $source.Replace('</Project>', '  <ItemGroup><None Update="Data/ECDICT-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>' + [Environment]::NewLine + '</Project>')
-          }
           Set-Content -Path $project -Value $source -Encoding utf8
 
           $manifest = './ShanghaiWordTicker/manifest.yml'
@@ -159,7 +156,7 @@ jobs:
           $source = $source.Replace('https://github.com/ClassIsland/ClassIsland', 'https://github.com/hehe1824/ShanghaiWordTicker')
           $source = $source.Replace('author: ChatGPT', 'author: hehe1824')
           if ($source -notmatch '(?m)^version:.*$') { throw 'manifest.yml 缺少 version 字段。' }
-          $source = [regex]::Replace($source, '(?m)^version:.*$', 'version: 1.2.1.0', 1)
+          $source = [regex]::Replace($source, '(?m)^version:.*$', 'version: 1.2.2.0', 1)
           Set-Content -Path $manifest -Value $source -Encoding utf8
 
       - name: Prepare vocabulary
@@ -185,6 +182,10 @@ jobs:
             $reader = [System.IO.StreamReader]::new($entry.Open())
             try { $words = @($reader.ReadToEnd() | ConvertFrom-Json) } finally { $reader.Dispose() }
             if ($words.Count -lt 6000) { throw "Unexpected vocabulary count: $($words.Count)" }
+            $readmeEntry = $archive.GetEntry('README.md')
+            $readmeReader = [System.IO.StreamReader]::new($readmeEntry.Open())
+            try { $readmeText = $readmeReader.ReadToEnd() } finally { $readmeReader.Dispose() }
+            if ($readmeText -notmatch 'Copyright \(c\) 2025 Linwei') { throw 'ECDICT MIT license notice missing from package README.' }
             $multiPos = @($words | Group-Object { $_.Word.ToLowerInvariant() } | Where-Object { (@($_.Group | ForEach-Object { $_.PartOfSpeech } | Where-Object { $_ } | Sort-Object -Unique)).Count -ge 2 }).Count
             if ($multiPos -lt 100) { throw "Insufficient multi-POS headwords: $multiPos" }
             $uniqueWords = @($words | ForEach-Object { $_.Word.ToLowerInvariant() } | Sort-Object -Unique).Count
