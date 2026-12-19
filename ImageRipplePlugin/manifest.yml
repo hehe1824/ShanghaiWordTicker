@@ -1,0 +1,8 @@
+id: org.classisland.image-ripple-reminder
+name: 图片涟漪提醒
+description: 将 ClassIsland 原生上下课全屏涟漪提醒替换为自定义图片，保留原生触发和动画时序。
+entranceAssembly: "ImageRipplePlugin.dll"
+url: https://github.com/hehe1824/ShanghaiWordTicker/tree/image-ripple/ImageRipplePlugin
+apiVersion: 2.0.0.0
+version: 1.0.0.0
+author: hehe1824
