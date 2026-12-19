@@ -120,7 +120,7 @@ jobs:
                       Settings.Shuffle = _shuffle.IsChecked == true;
               }
           }
-          '@@
+          '@
           Set-Content -Path $settings -Value $settingsUi -Encoding utf8
 
           $project = './ShanghaiWordTicker/ShanghaiWordTicker.csproj'
