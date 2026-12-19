@@ -27,21 +27,74 @@ jobs:
       - name: Extract source
         run: unzip -o ShanghaiWordTicker-source.zip
 
-      - name: Inspect settings source
-        shell: pwsh
-        run: |
-          Get-ChildItem './ShanghaiWordTicker' -Recurse -Include '*Settings*.cs','*.axaml' | ForEach-Object {
-            Write-Host "===== $($_.FullName) ====="
-            Get-Content $_.FullName
-          }
-
-      - name: Apply source fixes
+      - name: Apply source fixes and speed setting
         shell: pwsh
         run: |
           Copy-Item './runtime-fix/WordTickerComponent.cs' './ShanghaiWordTicker/WordTickerComponent.cs' -Force
           Copy-Item './runtime-fix/WordData.cs' './ShanghaiWordTicker/WordData.cs' -Force
 
           $settings = './ShanghaiWordTicker/Views/WordTickerSettingsControl.cs'
+          $settingsUi = @'
+          using Avalonia.Controls;
+          using Avalonia.Data;
+          using Avalonia.Layout;
+          using ClassIsland.Core.Abstractions.Controls;
+
+          namespace ShanghaiWordTicker.Views;
+
+          public sealed class WordTickerSettingsControl : ComponentBase<WordTickerSettings>
+          {
+              public WordTickerSettingsControl()
+              {
+                  DataContext = this;
+
+                  var interval = new TextBox
+                  {
+                      Width = 120,
+                      Watermark = "30",
+                      HorizontalAlignment = HorizontalAlignment.Left
+                  };
+                  interval.Bind(TextBox.TextProperty, new Binding("Settings.IntervalSeconds")
+                  {
+                      Mode = BindingMode.TwoWay,
+                      UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+                  });
+
+                  var shuffle = new CheckBox { Content = "随机顺序轮换（默认按词库顺序）" };
+                  shuffle.Bind(CheckBox.IsCheckedProperty, new Binding("Settings.Shuffle")
+                  {
+                      Mode = BindingMode.TwoWay
+                  });
+
+                  Content = new StackPanel
+                  {
+                      Spacing = 10,
+                      Margin = new Avalonia.Thickness(12),
+                      Children =
+                      {
+                          new TextBlock
+                          {
+                              Text = "轮播速度 / 切换间隔",
+                              FontSize = 16,
+                              FontWeight = Avalonia.Media.FontWeight.SemiBold
+                          },
+                          new TextBlock { Text = "每隔多少秒切换到下一个单词", Opacity = 0.8 },
+                          interval,
+                          new TextBlock
+                          {
+                              Text = "范围：3–3600 秒。数值越小，切换越快；默认 30 秒。修改后立即生效。",
+                              TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                              Opacity = 0.7
+                          },
+                          new Avalonia.Controls.Separator(),
+                          shuffle
+                      }
+                  };
+              }
+          }
+          '@
+          Set-Content -Path $settings -Value $settingsUi -Encoding utf8
+
           $source = Get-Content $settings -Raw
           $source = $source.Replace('.SetBinding(', '.Bind(')
           Set-Content -Path $settings -Value $source -Encoding utf8
@@ -68,7 +121,8 @@ jobs:
           $source = Get-Content $manifest -Raw
           $source = $source.Replace('https://github.com/ClassIsland/ClassIsland', 'https://github.com/hehe1824/ShanghaiWordTicker')
           $source = $source.Replace('author: ChatGPT', 'author: hehe1824')
-          $source = $source.Replace('version: 1.0.0.0', 'version: 1.0.0.1')
+          $source = $source.Replace('version: 1.0.0.0', 'version: 1.0.0.2')
+          $source = $source.Replace('version: 1.0.0.1', 'version: 1.0.0.2')
           Set-Content -Path $manifest -Value $source -Encoding utf8
 
       - name: Prepare vocabulary
@@ -105,11 +159,3 @@ jobs:
           path: ShanghaiWordTicker/cipx/*.cipx
           if-no-files-found: error
           retention-days: 30
-
-      - name: Upload inspected source
-        uses: actions/upload-artifact@v4
-        with:
-          name: ShanghaiWordTicker-source-inspected
-          path: ShanghaiWordTicker/**
-          if-no-files-found: error
-          retention-days: 1
