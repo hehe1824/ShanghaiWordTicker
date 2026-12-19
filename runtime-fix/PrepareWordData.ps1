@@ -4,6 +4,7 @@ New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
 $shPath = Join-Path $dataDir 'sh_gk.source.json'
 $ecPath = Join-Path $dataDir 'ecdict.source.csv'
 $outputPath = Join-Path $dataDir 'words.json'
+$licensePath = Join-Path $dataDir 'ECDICT-LICENSE.txt'
 Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/Supercell023/wordbook/main/data/sh_gk.json' -OutFile $shPath
 $source = Get-Content -Raw -Encoding UTF8 $shPath | ConvertFrom-Json
 $items = [System.Collections.Generic.List[object]]::new()
@@ -43,5 +44,8 @@ $items = @($items | Sort-Object @{Expression={$_.Word.ToLowerInvariant()}},PartO
 $multiPos = @($items | Group-Object { $_.Word.ToLowerInvariant() } | Where-Object { (@($_.Group | ForEach-Object PartOfSpeech | Where-Object { $_ } | Sort-Object -Unique)).Count -ge 2 }).Count
 if ($multiPos -lt 100) { throw "Multi-POS validation failed: only $multiPos headwords have multiple POS." }
 $items | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $outputPath
-Remove-Item $shPath,$ecPath -Force
+Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/skywind3000/ECDICT/master/LICENSE' -OutFile $licensePath
+$readmePath = Join-Path $PSScriptRoot 'README.md'
+Add-Content -Path $readmePath -Value (([Environment]::NewLine * 2) + '## ECDICT license notice' + [Environment]::NewLine * 2 + (Get-Content -Raw -Encoding UTF8 $licensePath)) -Encoding UTF8
+Remove-Item $shPath,$ecPath,$licensePath -Force
 Write-Host ("Generated {0} definition rows; {1} core headwords; {2} multi-POS headwords; {3} ECDICT additions." -f $items.Count,$headwords.Count,$multiPos,$added)
