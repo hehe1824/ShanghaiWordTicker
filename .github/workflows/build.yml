@@ -60,6 +60,7 @@ jobs:
           $source = Get-Content $manifest -Raw
           $source = $source.Replace('https://github.com/ClassIsland/ClassIsland', 'https://github.com/hehe1824/ShanghaiWordTicker')
           $source = $source.Replace('author: ChatGPT', 'author: hehe1824')
+          $source = $source.Replace('version: 1.0.0.0', 'version: 1.0.0.1')
           Set-Content -Path $manifest -Value $source -Encoding utf8
 
       - name: Prepare vocabulary
