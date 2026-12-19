@@ -30,13 +30,20 @@ jobs:
       - name: Apply source fixes
         shell: pwsh
         run: |
-          $component = './ShanghaiWordTicker/WordTickerComponent.cs'
+          Copy-Item './runtime-fix/WordTickerComponent.cs' './ShanghaiWordTicker/WordTickerComponent.cs' -Force
+          Copy-Item './runtime-fix/WordData.cs' './ShanghaiWordTicker/WordData.cs' -Force
+
           $settings = './ShanghaiWordTicker/Views/WordTickerSettingsControl.cs'
-          foreach ($file in @($component, $settings)) {
-            $source = Get-Content $file -Raw
-            $source = $source.Replace('.SetBinding(', '.Bind(')
-            Set-Content -Path $file -Value $source -Encoding utf8
+          $source = Get-Content $settings -Raw
+          $source = $source.Replace('.SetBinding(', '.Bind(')
+          Set-Content -Path $settings -Value $source -Encoding utf8
+
+          $project = './ShanghaiWordTicker/ShanghaiWordTicker.csproj'
+          $source = Get-Content $project -Raw
+          if ($source -notmatch 'EmbeddedResource Include="Data/words.json"') {
+            $source = $source.Replace('<None Update="Data/words.json">', '<EmbeddedResource Include="Data/words.json" />' + [Environment]::NewLine + '    <None Update="Data/words.json">')
           }
+          Set-Content -Path $project -Value $source -Encoding utf8
 
           $dataScript = './ShanghaiWordTicker/PrepareWordData.ps1'
           $source = Get-Content $dataScript -Raw
