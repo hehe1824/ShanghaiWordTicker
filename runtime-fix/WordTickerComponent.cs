@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Attributes;
@@ -38,12 +39,12 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
         };
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(30) };
         _timer.Tick += OnTimerTick;
-        AttachedToVisualTree += OnAttached;
-        DetachedFromVisualTree += OnDetached;
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
         ShowCurrentWord();
     }
 
-    private void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    private void OnLoaded(object? sender, RoutedEventArgs e)
     {
         if (_attached) return;
         _attached = true;
@@ -52,7 +53,7 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
         ShowCurrentWord();
     }
 
-    private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
+    private void OnUnloaded(object? sender, RoutedEventArgs e)
     {
         if (!_attached) return;
         _attached = false;
