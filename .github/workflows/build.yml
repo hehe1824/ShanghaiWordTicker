@@ -74,15 +74,15 @@ jobs:
                       {
                           new TextBlock
                           {
-                              Text = "轮播速度 / 切换间隔",
+                              Text = "轮播速度设置（秒）",
                               FontSize = 16,
                               FontWeight = Avalonia.Media.FontWeight.SemiBold
                           },
-                          new TextBlock { Text = "每隔多少秒切换到下一个单词", Opacity = 0.8 },
+                          new TextBlock { Text = "设置每个单词在屏幕上停留的时间；修改后立即生效。", Opacity = 0.8 },
                           interval,
                           new TextBlock
                           {
-                              Text = "范围：3–3600 秒。数值越小，切换越快；默认 30 秒。修改后立即生效。",
+                              Text = "可设置 3–3600 秒，默认 30 秒。数值越小，轮播越快。",
                               TextWrapping = Avalonia.Media.TextWrapping.Wrap,
                               Opacity = 0.7
                           },
@@ -122,7 +122,8 @@ jobs:
           $source = $source.Replace('https://github.com/ClassIsland/ClassIsland', 'https://github.com/hehe1824/ShanghaiWordTicker')
           $source = $source.Replace('author: ChatGPT', 'author: hehe1824')
           $source = $source.Replace('version: 1.0.0.0', 'version: 1.0.0.2')
-          $source = $source.Replace('version: 1.0.0.1', 'version: 1.0.0.2')
+          $source = $source.Replace('version: 1.0.0.1', 'version: 1.0.0.3')
+          $source = $source.Replace('version: 1.0.0.2', 'version: 1.0.0.3')
           Set-Content -Path $manifest -Value $source -Encoding utf8
 
       - name: Prepare vocabulary
