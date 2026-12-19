@@ -17,7 +17,6 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
     private int _index;
     private readonly Random _random = new();
     private bool _isAttached;
-    private bool _isUpdatingInterval;
 
     public WordTickerComponent()
     {
@@ -25,29 +24,27 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
         {
             FontSize = 34,
             FontWeight = FontWeight.Bold,
-            TextWrapping = TextWrapping.NoWrap,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 18, 0)
+            TextWrapping = TextWrapping.Wrap,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left
         };
         _meaningText = new TextBlock
         {
             FontSize = 16,
             TextWrapping = TextWrapping.Wrap,
             TextAlignment = TextAlignment.Left,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch
         };
 
-        Content = new Grid
+        Content = new StackPanel
         {
-            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
+            Spacing = 8,
+            Margin = new Thickness(8, 4),
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
             Children = { _wordText, _meaningText }
         };
-        Grid.SetColumn(_meaningText, 1);
 
-        _timer = new DispatcherTimer();
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         _timer.Tick += (_, _) => AdvanceWord();
         AttachedToVisualTree += OnAttached;
         DetachedFromVisualTree += OnDetached;
@@ -59,13 +56,14 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
         if (_isAttached) return;
         _isAttached = true;
         Settings.PropertyChanged += OnSettingsChanged;
-        ApplyTimerInterval(restart: false);
+        ApplyTimerInterval();
         _timer.Start();
         ShowCurrentWord();
     }
 
     private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
     {
+        if (!_isAttached) return;
         _isAttached = false;
         Settings.PropertyChanged -= OnSettingsChanged;
         _timer.Stop();
@@ -74,20 +72,12 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
     private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(WordTickerSettings.IntervalSeconds))
-            ApplyTimerInterval(restart: true);
-        else if (e.PropertyName == nameof(WordTickerSettings.Shuffle))
-            _index = Math.Clamp(_index, 0, Math.Max(0, WordData.Cards.Count - 1));
+            ApplyTimerInterval();
     }
 
-    private void ApplyTimerInterval(bool restart)
+    private void ApplyTimerInterval()
     {
         var seconds = Math.Clamp(Settings.IntervalSeconds, 3, 3600);
-        if (_timer.Interval == TimeSpan.FromSeconds(seconds))
-        {
-            if (restart && _isAttached && !_timer.IsEnabled) _timer.Start();
-            return;
-        }
-
         _timer.Stop();
         _timer.Interval = TimeSpan.FromSeconds(seconds);
         if (_isAttached) _timer.Start();
