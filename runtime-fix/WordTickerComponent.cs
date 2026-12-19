@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Animation;
-using Avalonia.Animation.Transitions;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
