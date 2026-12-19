@@ -16,6 +16,7 @@ internal static class WordData
             var assembly = Assembly.GetExecutingAssembly();
             var resourceName = assembly.GetManifestResourceNames()
                 .FirstOrDefault(name => name.EndsWith("Data.words.json", StringComparison.OrdinalIgnoreCase));
+
             if (resourceName is not null)
             {
                 using var stream = assembly.GetManifestResourceStream(resourceName);
@@ -23,14 +24,19 @@ internal static class WordData
                 {
                     var loaded = JsonSerializer.Deserialize<List<WordEntry>>(stream,
                         new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
                     var cleaned = (loaded ?? new List<WordEntry>())
-                        .Where(item => item is not null &&
-                            !string.IsNullOrWhiteSpace(item.Word) &&
-                            !string.IsNullOrWhiteSpace(item.Meaning))
-                        .Select(item => new WordEntry(item.Word.Trim(),
-                            (item.PartOfSpeech ?? string.Empty).Trim(), item.Meaning.Trim()))
-                        .DistinctBy(item => $"{item.Word}\u001f{item.PartOfSpeech}\u001f{item.Meaning}",
+                        .Where(x => x is not null &&
+                            !string.IsNullOrWhiteSpace(x.Word) &&
+                            !string.IsNullOrWhiteSpace(x.Meaning))
+                        .Select(x => new WordEntry(
+                            x.Word.Trim(),
+                            (x.PartOfSpeech ?? string.Empty).Trim(),
+                            NormalizeMeaning(x.Meaning)))
+                        .Where(x => x.Meaning.Length > 0)
+                        .DistinctBy(x => $"{x.Word}\u001f{x.PartOfSpeech}\u001f{x.Meaning}",
                             StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(x => x.Word, StringComparer.OrdinalIgnoreCase)
                         .ToArray();
 
                     if (cleaned.Length >= 1000) return cleaned;
@@ -39,6 +45,7 @@ internal static class WordData
         }
         catch (JsonException) { }
         catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
 
         return new[]
         {
@@ -46,14 +53,16 @@ internal static class WordData
             new WordEntry("abstract", "adj.", "抽象的；理论上的"),
             new WordEntry("abstract", "n.", "摘要；概要；抽象概念"),
             new WordEntry("accommodate", "v.", "容纳；适应；迁就"),
-            new WordEntry("advocate", "n./v.", "倡导者；提倡；拥护"),
+            new WordEntry("advocate", "n.", "倡导者；拥护者"),
+            new WordEntry("advocate", "v.", "提倡；主张；拥护"),
             new WordEntry("ambiguous", "adj.", "模棱两可的；含糊不清的"),
-            new WordEntry("anticipate", "v.", "预期；预料；期待"),
+            new WordEntry("anticipate", "v.", "预期；预料；先于……行动"),
             new WordEntry("arbitrary", "adj.", "任意的；武断的"),
             new WordEntry("assess", "v.", "评估；评价；估算"),
             new WordEntry("coherent", "adj.", "连贯的；条理清楚的"),
-            new WordEntry("coincide", "v.", "同时发生；相符"),
-            new WordEntry("complement", "n./v.", "补充物；补足；与……相配"),
+            new WordEntry("coincide", "v.", "同时发生；相符；一致"),
+            new WordEntry("complement", "n.", "补充物；补足语"),
+            new WordEntry("complement", "v.", "补充；补足；与……相配"),
             new WordEntry("constitute", "v.", "构成；组成；被视为"),
             new WordEntry("constraint", "n.", "限制；约束；制约因素"),
             new WordEntry("controversial", "adj.", "有争议的"),
@@ -69,14 +78,19 @@ internal static class WordData
         };
     }
 
+    private static string NormalizeMeaning(string value) =>
+        string.Join(" ", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
     private static IReadOnlyList<WordCard> BuildCards(IReadOnlyList<WordEntry> items) =>
-        items.GroupBy(item => item.Word, StringComparer.OrdinalIgnoreCase)
-            .Select(group => new WordCard(group.First().Word,
+        items.GroupBy(x => x.Word, StringComparer.OrdinalIgnoreCase)
+            .Select(group => new WordCard(
+                group.First().Word,
                 string.Join(Environment.NewLine, group
-                    .Select(item => string.IsNullOrWhiteSpace(item.PartOfSpeech)
-                        ? item.Meaning
-                        : $"{item.PartOfSpeech} {item.Meaning}")
+                    .Select(x => string.IsNullOrWhiteSpace(x.PartOfSpeech)
+                        ? x.Meaning
+                        : $"{x.PartOfSpeech} {x.Meaning}")
                     .Distinct(StringComparer.OrdinalIgnoreCase))))
+            .OrderBy(x => x.Word, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 }
 
