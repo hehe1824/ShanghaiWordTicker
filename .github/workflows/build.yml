@@ -156,7 +156,7 @@ jobs:
           $source = $source.Replace('https://github.com/ClassIsland/ClassIsland', 'https://github.com/hehe1824/ShanghaiWordTicker')
           $source = $source.Replace('author: ChatGPT', 'author: hehe1824')
           if ($source -notmatch '(?m)^version:.*$') { throw 'manifest.yml 缺少 version 字段。' }
-          $source = [regex]::Replace($source, '(?m)^version:.*$', 'version: 1.2.2.0', 1)
+          $source = [regex]::Replace($source, '(?m)^version:.*$', 'version: 1.2.3.0', 1)
           Set-Content -Path $manifest -Value $source -Encoding utf8
 
       - name: Prepare vocabulary
@@ -174,7 +174,7 @@ jobs:
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $archive = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
           try {
-            $required = @('ShanghaiWordTicker.dll', 'manifest.yml', 'Data/words.json', 'Data/ECDICT-LICENSE.txt')
+            $required = @('ShanghaiWordTicker.dll', 'manifest.yml', 'Data/words.json', 'README.md')
             foreach ($name in $required) {
               if (-not $archive.GetEntry($name)) { throw "Missing package entry: $name" }
             }
