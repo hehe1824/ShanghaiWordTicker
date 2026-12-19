@@ -60,7 +60,7 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
         _attached = true;
         Settings.PropertyChanged += OnSettingsChanged;
         RestartTimer();
-        ShowCurrentWord(false);
+        _ = ShowCurrentWord(false);
     }
 
     private void OnUnloaded(object? sender, RoutedEventArgs e)
