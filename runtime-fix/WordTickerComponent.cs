@@ -78,8 +78,13 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
             UpdateTimerInterval();
     }
 
-    private void UpdateTimerInterval() =>
-        _timer.Interval = TimeSpan.FromSeconds(Math.Clamp(Settings.IntervalSeconds, 3, 3600));
+    private void UpdateTimerInterval()
+    {
+        var seconds = Math.Clamp(Settings.IntervalSeconds, 3, 3600);
+        _timer.Stop();
+        _timer.Interval = TimeSpan.FromSeconds(seconds);
+        _timer.Start();
+    }
 
     private void AdvanceWord()
     {
