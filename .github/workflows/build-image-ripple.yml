@@ -1,0 +1,51 @@
+name: Build Image Ripple ClassIsland plugin
+
+on:
+  push:
+    branches:
+      - image-ripple
+    paths:
+      - 'ImageRipplePlugin/**'
+      - '.github/workflows/build-image-ripple.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build CIPX package
+        run: dotnet build ./ImageRipplePlugin/ImageRipplePlugin.csproj -c Release
+
+      - name: Validate CIPX package
+        shell: pwsh
+        run: |
+          $package = Get-Item './ImageRipplePlugin/cipx/ImageRipplePlugin.cipx'
+          if (-not $package) { throw 'CIPX package was not generated.' }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
+          try {
+            foreach ($name in @('ImageRipplePlugin.dll', 'manifest.yml')) {
+              if (-not $archive.GetEntry($name)) { throw "Missing package entry: $name" }
+            }
+            Write-Host "Validated $($package.Name), $($package.Length) bytes."
+          }
+          finally { $archive.Dispose() }
+
+      - name: Upload CIPX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImageRipplePlugin-cipx
+          path: ImageRipplePlugin/cipx/*.cipx
+          if-no-files-found: error
+          retention-days: 30
