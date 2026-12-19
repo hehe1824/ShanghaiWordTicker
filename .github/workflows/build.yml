@@ -35,8 +35,8 @@ jobs:
 
           $settings = './ShanghaiWordTicker/Views/WordTickerSettingsControl.cs'
           $settingsUi = @'
+          using System;
           using Avalonia.Controls;
-          using Avalonia.Data;
           using Avalonia.Layout;
           using ClassIsland.Core.Abstractions.Controls;
 
@@ -51,20 +51,22 @@ jobs:
                   var interval = new TextBox
                   {
                       Width = 120,
+                      Text = Settings.IntervalSeconds.ToString(),
                       Watermark = "30",
                       HorizontalAlignment = HorizontalAlignment.Left
                   };
-                  interval.Bind(TextBox.TextProperty, new Binding("Settings.IntervalSeconds")
+                  interval.TextChanged += (_, _) =>
                   {
-                      Mode = BindingMode.TwoWay,
-                      UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                  });
+                      if (int.TryParse(interval.Text, out var seconds))
+                          Settings.IntervalSeconds = Math.Clamp(seconds, 3, 3600);
+                  };
 
                   var shuffle = new CheckBox { Content = "随机顺序轮换（默认按词库顺序）" };
-                  shuffle.Bind(CheckBox.IsCheckedProperty, new Binding("Settings.Shuffle")
+                  shuffle.IsChecked = Settings.Shuffle;
+                  shuffle.IsCheckedChanged += (_, _) =>
                   {
-                      Mode = BindingMode.TwoWay
-                  });
+                      Settings.Shuffle = shuffle.IsChecked ?? false;
+                  };
 
                   Content = new StackPanel
                   {
@@ -78,7 +80,7 @@ jobs:
                               FontSize = 16,
                               FontWeight = Avalonia.Media.FontWeight.SemiBold
                           },
-                          new TextBlock { Text = "设置每个单词在屏幕上停留的时间；修改后立即生效。", Opacity = 0.8 },
+                          new TextBlock { Text = "设置每个单词在屏幕上停留的时间；修改有效数字后立即生效。", Opacity = 0.8 },
                           interval,
                           new TextBlock
                           {
@@ -94,10 +96,6 @@ jobs:
           }
           '@
           Set-Content -Path $settings -Value $settingsUi -Encoding utf8
-
-          $source = Get-Content $settings -Raw
-          $source = $source.Replace('.SetBinding(', '.Bind(')
-          Set-Content -Path $settings -Value $source -Encoding utf8
 
           $project = './ShanghaiWordTicker/ShanghaiWordTicker.csproj'
           $source = Get-Content $project -Raw
@@ -128,6 +126,7 @@ jobs:
           $source = $source.Replace('version: 1.0.0.5', 'version: 1.0.0.6')
           $source = $source.Replace('version: 1.0.0.6', 'version: 1.0.0.7')
           $source = $source.Replace('version: 1.0.0.7', 'version: 1.0.0.8')
+          $source = $source.Replace('version: 1.0.0.8', 'version: 1.0.0.9')
           Set-Content -Path $manifest -Value $source -Encoding utf8
 
       - name: Prepare vocabulary
