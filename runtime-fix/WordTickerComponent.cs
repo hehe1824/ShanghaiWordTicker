@@ -14,7 +14,7 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
 {
     private readonly DispatcherTimer _timer;
     private readonly Grid _contentGrid;
-    private readonly TextBlock _wordText;
+    private readonly StackPanel _wordPanel;
     private readonly TextBlock _meaningText;
     private readonly Random _random = new();
     private int _index;
@@ -23,12 +23,11 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
 
     public WordTickerComponent()
     {
-        _wordText = new TextBlock
+        _wordPanel = new StackPanel
         {
-            FontSize = 30,
-            FontWeight = FontWeight.Bold,
+            Orientation = Avalonia.Layout.Orientation.Horizontal,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-            TextWrapping = TextWrapping.NoWrap
+            Margin = new Thickness(0, -3, 0, 0)
         };
         _meaningText = new TextBlock
         {
@@ -44,19 +43,11 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
         {
             ColumnDefinitions = new ColumnDefinitions("Auto,*"),
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-            Transitions = new Transitions
-            {
-                new DoubleTransition
-                {
-                    Property = Visual.OpacityProperty,
-                    Duration = TimeSpan.FromMilliseconds(180)
-                }
-            }
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
         };
-        Grid.SetColumn(_wordText, 0);
+        Grid.SetColumn(_wordPanel, 0);
         Grid.SetColumn(_meaningText, 1);
-        _contentGrid.Children.Add(_wordText);
+        _contentGrid.Children.Add(_wordPanel);
         _contentGrid.Children.Add(_meaningText);
 
         Content = new Border
@@ -129,35 +120,43 @@ public sealed class WordTickerComponent : ComponentBase<WordTickerSettings>
         var cts = new CancellationTokenSource();
         _transitionCts = cts;
 
-        if (animate)
-        {
-            _contentGrid.Opacity = 0;
-            try
-            {
-                await Task.Delay(190, cts.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-        }
-
-        if (cts.IsCancellationRequested) return;
-
         var cards = WordData.Cards;
-        if (cards.Count == 0)
+        WordCard? card = cards.Count == 0 ? null : cards[Math.Clamp(_index, 0, cards.Count - 1)];
+        var word = card?.Word ?? "词库";
+        _meaningText.Text = card?.Meaning ?? "词库暂不可用";
+
+        // Approximate a letter-reassembly effect: glyphs enter individually and settle into the word.
+        _wordPanel.Children.Clear();
+        var glyphs = new List<TextBlock>();
+        foreach (var character in word)
         {
-            _wordText.Text = "词库";
-            _meaningText.Text = "词库暂不可用";
-        }
-        else
-        {
-            _index = Math.Clamp(_index, 0, cards.Count - 1);
-            var card = cards[_index];
-            _wordText.Text = card.Word;
-            _meaningText.Text = card.Meaning;
+            var glyph = new TextBlock
+            {
+                Text = character.ToString(),
+                FontSize = 30,
+                FontWeight = FontWeight.Bold,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                TextWrapping = TextWrapping.NoWrap,
+                Opacity = animate ? 0 : 1,
+                RenderTransform = new TranslateTransform(0, animate ? 5 : 0),
+                Transitions = new Transitions
+                {
+                    new DoubleTransition { Property = Visual.OpacityProperty, Duration = TimeSpan.FromMilliseconds(130) }
+                }
+            };
+            glyphs.Add(glyph);
+            _wordPanel.Children.Add(glyph);
         }
 
-        _contentGrid.Opacity = 1;
+        if (!animate) return;
+        for (var i = 0; i < glyphs.Count; i++)
+        {
+            try { await Task.Delay(28, cts.Token); }
+            catch (OperationCanceledException) { return; }
+            if (cts.IsCancellationRequested) return;
+            glyphs[i].Opacity = 1;
+            if (glyphs[i].RenderTransform is TranslateTransform transform)
+                transform.Y = 0;
+        }
     }
 }
