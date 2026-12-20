@@ -115,7 +115,7 @@ internal static class WordData
                     {
                         var meanings = posGroup
                             .SelectMany(x => Regex.Split(
-                                StripRepeatedPartOfSpeech(x.Meaning, posGroup.Key), "[；;]"))
+                                StripRepeatedPartOfSpeech(x.Meaning, posGroup.Key), "[；;，,]"))
                             .Select(x => Regex.Replace(x.Trim(), @"\s+", " "))
                             .Where(x => !string.IsNullOrWhiteSpace(x))
                             .GroupBy(x => Regex.Replace(x, @"[，,。.!！？?\s]", ""),
