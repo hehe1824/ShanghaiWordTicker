@@ -19,7 +19,7 @@ function Normalize-Meaning([string]$meaning) {
     return ([regex]::Replace($meaning.Trim(), '\s+', ' '))
 }
 function Get-MeaningParts([string]$meaning) {
-    $parts = [regex]::Split($meaning, '[；;]')
+    $parts = [regex]::Split($meaning, '[；;，,]')
     $seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($part in $parts) {
         $clean = Normalize-Meaning $part
@@ -60,10 +60,9 @@ foreach ($row in $ecRows) {
     if (-not $headwords.Contains($word)) { continue }
     $tags = ([string]$row.tag).ToLowerInvariant() -split '\s+'
     $hasHigherExamTag = @($tags | Where-Object { $_ -in @('cet4','cet6','toefl','ielts','gre','ky') }).Count -gt 0
-    $isOxfordCore = ([string]$row.oxford).Trim() -in @('1','true')
-    $frq = 0
+        $frq = 0
     [void][int]::TryParse(([string]$row.frq), [ref]$frq)
-    if ($isOxfordCore -and $frq -gt 0 -and $frq -le 500 -and -not $hasHigherExamTag) {
+    if ($frq -gt 0 -and $frq -le 1500 -and -not $hasHigherExamTag) {
         [void]$basicWords.Add($word)
     }
 }
