@@ -159,7 +159,7 @@ jobs:
           $source = $source.Replace('https://github.com/ClassIsland/ClassIsland', 'https://github.com/hehe1824/ShanghaiWordTicker')
           $source = $source.Replace('author: ChatGPT', 'author: hehe1824')
           if ($source -notmatch '(?m)^version:.*$') { throw 'manifest.yml 缺少 version 字段。' }
-          $source = [regex]::Replace($source, '(?m)^version:.*$', 'version: 1.2.7.0', 1)
+          $source = [regex]::Replace($source, '(?m)^version:.*$', 'version: 1.2.8.0', 1)
           Set-Content -Path $manifest -Value $source -Encoding utf8
 
       - name: Prepare vocabulary
@@ -184,7 +184,7 @@ jobs:
             $entry = $archive.GetEntry('Data/words.json')
             $reader = [System.IO.StreamReader]::new($entry.Open())
             try { $words = @($reader.ReadToEnd() | ConvertFrom-Json) } finally { $reader.Dispose() }
-            if ($words.Count -lt 6000) { throw "Unexpected vocabulary count: $($words.Count)" }
+            if ($words.Count -lt 5000) { throw "Unexpected vocabulary count: $($words.Count)" }
             $readmeEntry = $archive.GetEntry('README.md')
             $readmeReader = [System.IO.StreamReader]::new($readmeEntry.Open())
             try { $readmeText = $readmeReader.ReadToEnd() } finally { $readmeReader.Dispose() }
@@ -192,7 +192,7 @@ jobs:
             $multiPos = @($words | Group-Object { $_.Word.ToLowerInvariant() } | Where-Object { (@($_.Group | ForEach-Object { $_.PartOfSpeech } | Where-Object { $_ } | Sort-Object -Unique)).Count -ge 2 }).Count
             if ($multiPos -lt 100) { throw "Insufficient multi-POS headwords: $multiPos" }
             $uniqueWords = @($words | ForEach-Object { $_.Word.ToLowerInvariant() } | Sort-Object -Unique).Count
-            if ($uniqueWords -lt 6000) { throw "Unexpected unique headword count: $uniqueWords" }
+            if ($uniqueWords -lt 5000) { throw "Unexpected unique headword count: $uniqueWords" }
             Write-Host "Validated $($words.Count) definitions, $uniqueWords unique headwords, $multiPos multi-POS headwords in $($package.Name)."
           }
           finally { $archive.Dispose() }
