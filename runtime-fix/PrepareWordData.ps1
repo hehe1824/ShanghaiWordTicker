@@ -68,7 +68,9 @@ foreach ($row in $ecRows) {
     }
 }
 foreach ($word in $basicWords) { [void]$headwords.Remove($word) }
-$rows = [System.Collections.Generic.List[object]]::new(@($rows | Where-Object { $headwords.Contains($_.Word) }))
+$filteredRows = @($rows | Where-Object { $headwords.Contains($_.Word) })
+$rows = [System.Collections.Generic.List[object]]::new()
+foreach ($filteredRow in $filteredRows) { $rows.Add($filteredRow) }
 $added = 0
 foreach ($row in $ecRows) {
     $word = ([string]$row.word).Trim()
