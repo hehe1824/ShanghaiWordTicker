@@ -72,7 +72,6 @@ foreach ($row in (Import-Csv -Path $ecPath -Encoding UTF8)) {
         $meaning = $m.Groups[2].Value.Trim()
         if ($meaning) {
             $rows.Add([pscustomobject]@{Word=$word;PartOfSpeech=$pos;Meaning=$meaning;Source='ECDICT'})
-            [void]$shanghaiPos.Add($key)
             $added++
         }
     }
