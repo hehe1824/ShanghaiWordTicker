@@ -89,6 +89,7 @@ internal static class WordData
         var pos = (value ?? string.Empty).Trim().ToLowerInvariant();
         if (pos is "a." or "a") return "adj.";
         if (pos is "ad." or "ad") return "adv.";
+        if (pos is "vt." or "vt" or "vi." or "vi" or "v") return "v.";
         if (pos.Length > 0 && !pos.EndsWith('.')) pos += ".";
         return pos;
     }
@@ -113,9 +114,13 @@ internal static class WordData
                     .Select(posGroup =>
                     {
                         var meanings = posGroup
-                            .Select(x => StripRepeatedPartOfSpeech(x.Meaning, posGroup.Key))
+                            .SelectMany(x => Regex.Split(
+                                StripRepeatedPartOfSpeech(x.Meaning, posGroup.Key), "[；;]"))
+                            .Select(x => Regex.Replace(x.Trim(), @"\s+", " "))
                             .Where(x => !string.IsNullOrWhiteSpace(x))
-                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .GroupBy(x => Regex.Replace(x, @"[，,。.!！？?\s]", ""),
+                                StringComparer.OrdinalIgnoreCase)
+                            .Select(x => x.First())
                             .ToArray();
                         if (meanings.Length == 0) return null;
                         var text = string.Join("；", meanings);
@@ -124,7 +129,7 @@ internal static class WordData
                     .Where(x => !string.IsNullOrWhiteSpace(x))
                     .ToArray();
 
-                return new WordCard(group.First().Word, string.Join("  ", definitions!));
+                return new WordCard(group.First().Word, string.Join(Environment.NewLine, definitions!));
             })
             .OrderBy(x => x.Word, StringComparer.OrdinalIgnoreCase)
             .ToArray();
